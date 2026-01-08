@@ -1,0 +1,67 @@
+name: CI
+
+# CINTENT >> MANUAL_TRIGGER
+# on:
+#   push:
+#     branches: [main]
+#     paths:
+#       - '.github/workflows/ci.yml'
+#       - 'manga_translator/**'
+#       - 'test/**'
+#       - 'pyproject.toml'
+#       - 'requirements.txt'
+#       - 'requirements-dev.txt'
+#   pull_request:
+#     branches: [main]
+#     paths:
+#       - '.github/workflows/ci.yml'
+#       - 'manga_translator/**'
+#       - 'test/**'
+#       - 'pyproject.toml'
+#       - 'requirements.txt'
+#       - 'requirements-dev.txt'
+on: [repository_dispatch, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # CINTENT >> REMOVE_MATRIX
+        # python-version: ["3.10", "3.11"]
+        python-version: ["3.11"]
+      fail-fast: false
+    steps:
+    - uses: actions/checkout@v3
+
+    # CINTENT >> INSERT_CINTENT
+    - uses: JavidDitty/setup-cintent@a606c80c34ec190c6a20dea33d6d58ddb6c4e0cc
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v3
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install dependencies
+      run: |
+        python3 -mvenv venv
+        venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+        
+    - name: Test
+      run: |
+        venv/bin/pytest test
+      timeout-minutes: 5
+
+    - name: Lint *.py files
+      run: |
+        venv/bin/pylint $(git ls-files '*.py')
+      if: always()
+      continue-on-error: true # to not fail CI on lint errors
+
+    # CINTENT >> INSERT_CINTENT
+    - name: Upload CIntent Artifacts
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ${{ env.CINTENT_ARTIFACT_NAME }}
+        path: ${{ env.CINTENT_LOGS }}
