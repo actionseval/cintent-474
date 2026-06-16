@@ -52,7 +52,8 @@ jobs:
     - name: Test
       run: |
         venv/bin/pytest test
-      timeout-minutes: 5
+      # CINTENT >> Remove timeout to compensate for tracer overhead
+      # timeout-minutes: 5
 
     - name: Lint *.py files
       run: |
